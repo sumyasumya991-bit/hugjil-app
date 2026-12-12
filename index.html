@@ -90,7 +90,7 @@ main{padding:26px clamp(16px,3vw,36px) 100px;max-width:1240px;width:100%}
 </nav>
 
 <main>
-<div class="tb"><b class="mb"><span class="brandMark" style="width:34px;height:34px;border-radius:10px"><img src="img/logo-mark.png" alt=""></span>Хөгжил баг</b><button class="srch" data-act="palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Хайх… <kbd>Ctrl K</kbd></button><button class="bell" data-act="bell" id="bell" aria-label="Мэдэгдэл"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><em hidden></em></button><button class="av" id="meAv2" aria-label="Профайл">?</button><div class="npanel" id="npanel" hidden></div></div>
+<div class="tb"><b class="mb"><span class="brandMark" style="width:34px;height:34px;border-radius:10px"><img src="img/logo-mark.png" alt=""></span>Хөгжил баг</b><button class="srch" data-act="palette"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>Хайх… <kbd>Ctrl K</kbd></button><button class="bell" id="themeBtn" aria-label="Өнгөний горим" title="Өнгөний горим">🌓</button><button class="bell" data-act="bell" id="bell" aria-label="Мэдэгдэл"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><em hidden></em></button><button class="av" id="meAv2" aria-label="Профайл">?</button><div class="npanel" id="npanel" hidden></div></div>
 <div class="banner" id="banner">Жишээ горим: config.js файлд Supabase-ийн тохиргоо хийгээгүй тул жишээ өгөгдөл харагдаж байна. README.md зааврыг дагаж серверээ холбоно уу.</div>
 
 <style>
@@ -920,6 +920,30 @@ button.opt:hover{transform:translateX(4px);background:light-dark(#e3262e14,#e326
 .bm2{font-family:Unbounded,Onest;font-weight:700;font-size:22px;line-height:1;display:inline-flex;flex-direction:column;align-items:flex-end;background:#111;color:#fff;padding:12px 14px;border-radius:14px}.bm2 i{color:#e3262e;font-style:normal}.bm2 em{font-style:normal;background:#e3262e;padding:2px 6px;font-size:14px;margin-top:4px}
 .sw{display:flex;gap:8px;justify-content:center}.sw span{width:40px;height:40px;border-radius:12px;border:1px solid var(--gl)}
 @media(max-width:560px){.brandshow{grid-template-columns:1fr}.onbh h3{font-size:16px}.idea{gap:10px}}
+</style>
+<style id="v3">
+/* ===== чат утсан дээр ===== */
+@media(max-width:820px){
+ #v-chat .top{margin-bottom:8px}#v-chat .top h1{font-size:24px}#v-chat .top p{display:none}
+ .chatwrap{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:8px;height:calc(100dvh - 215px);min-height:360px}
+ .chans{flex-direction:row;overflow-x:auto;gap:6px;padding:2px 2px 4px;scrollbar-width:none;scroll-snap-type:x proximity}.chans::-webkit-scrollbar{display:none}
+ .chan{flex:none;min-height:36px;padding:6px 12px;border-radius:999px;font-size:13.5px;gap:6px;background:var(--card);border:1px solid var(--line);box-shadow:none;scroll-snap-align:start}
+ .chan i{width:8px;height:8px}.chan .ce{font-size:14px;margin:0}
+ .chan.on{background:var(--navy);color:#fff;border-color:var(--navy)}
+ .room{border-radius:22px}.roomh{padding:10px 14px;font-size:14px}
+ .msgs{padding:12px 10px;gap:8px}.msg{max-width:88%}.msg .av{width:28px;height:28px;font-size:12px}
+ .compose{padding:8px;gap:6px}.compose .btn{min-width:44px;padding:0 14px}.clip{width:40px;height:44px}
+ .banner{font-size:12.5px;padding:8px 12px;margin-bottom:10px}
+}
+@supports not (height:100dvh){@media(max-width:820px){.chatwrap{height:calc(100vh - 215px)}}}
+@media(max-width:820px) and (display-mode:standalone){.chatwrap{height:calc(100dvh - 205px - env(safe-area-inset-bottom))}}
+/* ===== шөнийн горим ===== */
+:root[data-theme=dark]{--bg:#060a1c}
+:root[data-theme=dark] .aurora i{opacity:.28}
+:root[data-theme=light]{--bg:#eef1f9}
+#themeBtn{font-size:19px;transition:transform .4s}#themeBtn:active{transform:rotate(180deg)}
+html{transition:background-color .3s}
+body.theme-anim *{transition:background-color .35s,color .35s,border-color .35s!important}
 </style>
 <script type="text/plain" id="appjs">
 {
@@ -1792,6 +1816,24 @@ const _nf3=notifs;notifs=function(){const L=_nf3();if(!me||!S.members[me])return
  for(const x of Object.values(S.ideas))if(x.uid===me&&x.taskId)L.push({at:x.at+1,ic:'💡',c:'#16a34a',t:'Таны санаа батлагдлаа!',s:x.title,go:['idea']});return L.sort((a,b)=>b.at-a.at).slice(0,40)};
 const _ng3=notifGo;notifGo=function(x){if(x.go[0]==='gear'){$('#npanel').hidden=true;techTab='gear';go('tech');return}if(x.go[0]==='idea'){$('#npanel').hidden=true;ntTab='idea';go('notice');return}_ng3(x)};
 
+
+
+// ---- утсан дээр чатын өндрийг дэлгэцэд тааруулах
+function fitChat(){const w=$('.chatwrap');if(!w)return;if(innerWidth>820||view!=='chat'){w.style.height='';return}
+ const top=w.getBoundingClientRect().top+scrollY,nav=$('nav.side'),nh=nav?nav.getBoundingClientRect().height+16:0,h=Math.max(320,(window.visualViewport?visualViewport.height:innerHeight)-top-nh-6);w.style.height=h+'px';const m=$('#msgs');if(m)m.scrollTop=m.scrollHeight}
+addEventListener('resize',fitChat);if(window.visualViewport)visualViewport.addEventListener('resize',fitChat);
+const _goF=go;go=function(v){_goF(v);if(v==='chat'){scrollTo(0,0);requestAnimationFrame(fitChat);setTimeout(fitChat,400)}};
+
+// ---- өнгөний горим (авто / өдөр / шөнө)
+const THEMES=['auto','light','dark'],TIC={auto:'🌓',light:'☀️',dark:'🌙'},TNM={auto:'Автомат (утасны тохиргоогоор)',light:'Өдрийн горим',dark:'Шөнийн горим'};
+let theme='auto';try{theme=localStorage.getItem('hb_theme')||'auto'}catch(_){}
+function applyTheme(anim){const r=document.documentElement;if(theme==='auto')delete r.dataset.theme;else r.dataset.theme=theme;const b=$('#themeBtn');if(b){b.textContent=TIC[theme];b.title=TNM[theme]}
+ const dark=theme==='dark'||(theme==='auto'&&matchMedia('(prefers-color-scheme: dark)').matches);let m=document.querySelector('meta[name=theme-color]');if(m)m.content=dark?'#060a1c':'#0f1f4b';
+ if(anim){document.body.classList.add('theme-anim');setTimeout(()=>document.body.classList.remove('theme-anim'),450)}}
+$('#themeBtn').onclick=()=>{theme=THEMES[(THEMES.indexOf(theme)+1)%3];try{localStorage.setItem('hb_theme',theme)}catch(_){}applyTheme(true);toast(TIC[theme]+' '+TNM[theme])};
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>applyTheme())}catch(_){}
+applyTheme();
+
 // ---- demo data
 function demo(){const n=new Date(),d=k=>ymd(new Date(n.getFullYear(),n.getMonth(),n.getDate()+k)),T=Date.now();
  const mem=[['m1','Б.Сумъяа','Ерөнхий редактор','admin','#e3262e'],['m2','Г.Тэмүүлэн','Продюсер','tv','#2f6fed'],['m3','О.Ану','Сэтгүүлч','news','#ec4899'],['m4','Д.Батбаяр','Маркетер','studio','#f59e0b'],['m5','Э.Номин','Эфирийн менежер','admin','#16a34a'],['m6','С.Хангай','Зураглаач','tv','#8b5cf6']];
@@ -1883,6 +1925,7 @@ renderAll();start();
 .hb-users em{font-style:normal;background:var(--red);color:#fff;border-radius:8px;padding:0 6px;margin-left:4px}.hb-users.alert{animation:pulse 2s infinite}
 .hb-install{background:var(--grad);color:#fff}
 @media(max-width:820px){#hbOutBtn,.hb-users{font-size:0;width:40px;padding:0}#hbOutBtn::before{content:"⎋";font-size:18px}.hb-users::before{content:"👤";font-size:18px}.hb-users em{font-size:11px}.hb-install{font-size:12px}}
+@media(max-width:820px){.tb{gap:6px}.tb>*{flex:none}.tb .mb{font-size:0;gap:0}.tb .mb .brandMark{width:36px;height:36px}.srch{width:40px!important;height:40px}.tb .bell,#hbOutBtn,.hb-users{width:40px;height:40px;min-height:40px}.hb-install{font-size:0;width:40px;height:40px;padding:0}.hb-install::before{content:"📲";font-size:18px}}
 </style>
 <script src="config.js"></script>
 <script src="vendor/supabase.js"></script>
