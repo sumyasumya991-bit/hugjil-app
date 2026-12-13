@@ -214,6 +214,24 @@
       }
     };
   }
+  // Утас унтаад сэрэхэд (эсвэл интернэт тасраад залгагдахад) өгөгдлийг дахин татна — чат, ажил хоцрохгүй
+  var hiddenAt = 0;
+  function resync() {
+    Object.keys(subs).forEach(function (c) {
+      var list = Array.from(subs[c] || []).filter(function (s) { return !s.one; });
+      if (!list.length) return;
+      loadColl(c).then(function (m) {
+        list.forEach(function (s) { s.map = new Map(m); try { s.cb(snapOf(s.map)); } catch (e) { console.error(e); } });
+      }).catch(function () {});
+    });
+    if (channel && channel.state !== 'joined') { try { sb.removeChannel(channel); } catch (e) {} channel = null; ensureChannel(); }
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (hiddenAt && Date.now() - hiddenAt > 30000) resync();
+  });
+  window.addEventListener('online', function () { if (started) resync(); });
+
   function split(path) { var i = path.lastIndexOf('/'); return [path.slice(0, i), path.slice(i + 1)]; }
   var DB = {
     collection: function (c) { return query(c); },
@@ -227,9 +245,9 @@
         },
         set: async function (data) {
           var clean = JSON.parse(JSON.stringify(data));
-          var r = await sb.from('docs').upsert({ coll: c, id: id, data: clean, updated_at: new Date().toISOString() });
+          var r = await sb.from('docs').upsert({ coll: c, id: id, data: clean, updated_at: new Date().toISOString() }).select('data').maybeSingle();
           if (r.error) throw new Error(trDb(r.error));
-          emit(c, id, clean);
+          emit(c, id, (r.data && r.data.data) || clean); // сервер засварласан утга (жишээ нь ирцийн цаг)
         },
         update: async function (patch) { var cur = await api.get(); return api.set(Object.assign({}, cur.data() || {}, patch)); },
         delete: async function () {
@@ -309,6 +327,7 @@
     }
     if (profile && profile.is_admin) { adminBtn(); setInterval(adminBtn, 60000); }
     showInstall();
+    pushBtn();
   }
   async function adminBtn() {
     var r = await sb.from('profiles').select('id,email,approved,is_admin,created_at').order('created_at', { ascending: true });
@@ -338,5 +357,53 @@
       m.remove(); usersModal(); adminBtn();
     });
   }
+  // ================= Push мэдэгдэл =================
+  function b64u(s) { s = s.replace(/-/g, '+').replace(/_/g, '/'); var r = atob(s + '==='.slice((s.length + 3) % 4)), a = new Uint8Array(r.length); for (var i = 0; i < r.length; i++) a[i] = r.charCodeAt(i); return a; }
+  var vapidKey = null;
+  async function getVapid() {
+    if (vapidKey) return vapidKey;
+    try { var r = await fetch(CFG.url + '/functions/v1/push', { headers: { apikey: CFG.key } }); if (r.ok) vapidKey = (await r.json()).publicKey || null; } catch (e) {}
+    return vapidKey; // push функц тохируулаагүй бол null → товч гарахгүй
+  }
+  function pushOK() { return vapidKey && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+  async function saveSub(s) {
+    var j = s.toJSON();
+    var r = await sb.from('push_subs').upsert({ endpoint: j.endpoint, uid: session.user.id, sub: j, ua: navigator.userAgent.slice(0, 200) });
+    if (r.error) throw r.error;
+  }
+  async function pushBtn() {
+    var tb = document.querySelector('.tb'), b = document.getElementById('hbPush');
+    if (!tb) return;
+    await getVapid();
+    if (!pushOK()) {
+      // iPhone: мэдэгдэл зөвхөн нүүр дэлгэцэнд суулгасан апп дээр ажиллана
+      if (isIOS && !isStandalone() && vapidKey && !b) {
+        b = document.createElement('button'); b.id = 'hbPush'; b.className = 'sbtn hb-push'; b.textContent = '🔔 Мэдэгдэл';
+        b.onclick = function () { hbModal('<h2>🔔 iPhone дээр мэдэгдэл авах</h2><p>iPhone дээр мэдэгдэл зөвхөн <b>нүүр дэлгэцэнд суулгасан</b> апп дээр ажиллана (iOS 16.4+).</p><p>Safari → «Хуваалцах» ⬆️ → <b>Add to Home Screen</b> → нүүр дэлгэцээс апп-аа нээгээд 🔔 товчийг дахин дарна уу.</p>'); };
+        tb.insertBefore(b, document.getElementById('bell'));
+      }
+      return;
+    }
+    var reg = await navigator.serviceWorker.ready, cur = await reg.pushManager.getSubscription();
+    if (cur && Notification.permission === 'granted') { saveSub(cur).catch(function () {}); if (b) b.remove(); return; }
+    if (Notification.permission === 'denied') { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.id = 'hbPush'; b.className = 'sbtn hb-push'; b.textContent = '🔔 Мэдэгдэл асаах';
+      b.title = 'Шинэ чат, ажил, зарлал ирэхэд утсанд мэдэгдэл ирнэ';
+      tb.insertBefore(b, document.getElementById('bell'));
+    }
+    b.onclick = async function () {
+      b.disabled = true;
+      try {
+        var perm = await Notification.requestPermission();
+        if (perm !== 'granted') { alertMsg('Мэдэгдлийг зөвшөөрөөгүй тул асаасангүй'); b.disabled = false; return; }
+        var s = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64u(vapidKey) });
+        await saveSub(s);
+        alertMsg('🔔 Мэдэгдэл асаалаа! Шинэ чат, ажил, зарлал ирэхэд мэдэгдэнэ.');
+        b.remove();
+      } catch (e) { b.disabled = false; alertMsg('Мэдэгдэл асааж чадсангүй: ' + ((e && e.message) || e)); }
+    };
+  }
+
   function alertMsg(t) { var e = document.getElementById('toast'); if (e) { e.textContent = t; e.classList.add('on'); setTimeout(function () { e.classList.remove('on'); }, 3000); } }
 })();
